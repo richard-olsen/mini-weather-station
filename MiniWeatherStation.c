@@ -14,8 +14,6 @@
 
 static uint8_t cmdTriggerMeasurment[] = { 0xAC, 0x33, 0x00 };
 
-static uint8_t cmdMplSetCtrlReg[] = { 0x26, 0x80 };
-
 void readDHT20(float *humidity, float *temperature)
 {
     if (i2c_write_blocking(I2C_PORT, DHT20_ADDRESS, cmdTriggerMeasurment, sizeof(cmdTriggerMeasurment), false) < 0)
@@ -35,6 +33,20 @@ void readDHT20(float *humidity, float *temperature)
     uint32_t st = ((data[3] & 0x0F) << 16) | (data[4] << 8) | data[5];
     *humidity = ((float)srh / (float)(1 << 20)) * 100.0f;
     *temperature = ((float)st / (float)(1 << 20)) * 200.0f - 50.0f;
+}
+
+float readBarometer()
+{
+    uint8_t reg = 0;
+    uint8_t sensorData[7];
+    i2c_write_blocking(I2C_PORT, MPL_ADDRESS, &reg, 1, true);
+    i2c_read_blocking(I2C_PORT, MPL_ADDRESS, sensorData, sizeof(sensorData), false);
+    
+    uint32_t pressure = ((uint32_t)sensorData[3] & 0xF0) |
+                        ((uint32_t)sensorData[2] << 8) |
+                        ((uint32_t)sensorData[1] << 16);
+    
+    return ((pressure >> 4) / 4.0f);
 }
 
 int main()
@@ -62,28 +74,15 @@ int main()
 
     sleep_ms(1000); // Wait for sensor to record data
 
-    reg = 0;
-    uint8_t sensorData[7];
-    i2c_write_blocking(I2C_PORT, MPL_ADDRESS, &reg, 1, true);
-    i2c_read_blocking(I2C_PORT, MPL_ADDRESS, sensorData, sizeof(sensorData), false);
-    
-    uint32_t pressure = ((uint32_t)sensorData[3] & 0xF0) |
-                        ((uint32_t)sensorData[2] << 8) |
-                        ((uint32_t)sensorData[1] << 16);
-
     while (true) {
         printf("Data:\n");
         //printf("\tHumidity %f\n", humidity);
         //printf("\tTemperature %f\n", temperature);
-        printf("\tPressure: %08x | %i Pa\n", pressure, pressure);
-        printf("\tPressure: %.2f Pa\n", ((pressure >> 4) / 4.0f));
-        printf("\tPressure: %02x, %02x, %02x Pa\n", sensorData[1], sensorData[2], sensorData[3]);
+        float pascals = readBarometer();
+        printf("\tPressure: %.2f Pa\n", pascals);
+        printf("\tPressure: %.2f mmHg\n", pascals * 0.0075);
+        printf("\tPressure: %.2f inHg\n", pascals * 0.000295);
         sleep_ms(1000);
         //readDHT20(&humidity, &temperature);
-        i2c_write_blocking(I2C_PORT, MPL_ADDRESS, &reg, 1, true);
-        i2c_read_blocking(I2C_PORT, MPL_ADDRESS, sensorData, sizeof(sensorData), false);
-        pressure = ((uint32_t)sensorData[3] & 0xF0) |
-                   ((uint32_t)sensorData[2] << 8) |
-                   ((uint32_t)sensorData[1] << 16);
     }
 }
