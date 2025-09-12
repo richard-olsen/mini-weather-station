@@ -76,13 +76,15 @@ int main()
 
     while (true) {
         printf("Data:\n");
-        //printf("\tHumidity %f\n", humidity);
-        //printf("\tTemperature %f\n", temperature);
         float pascals = readBarometer();
+        float temperature = 0.0f;
+        float humidity = 0.0f;
+        readDHT20(&humidity, &temperature);
         printf("\tPressure: %.2f Pa\n", pascals);
         printf("\tPressure: %.2f mmHg\n", pascals * 0.0075);
         printf("\tPressure: %.2f inHg\n", pascals * 0.000295);
+        printf("\tTemperature: %.2f C\n", temperature);
+        printf("\tHumidity: %.2f RH\n", humidity);
         sleep_ms(1000);
-        //readDHT20(&humidity, &temperature);
     }
 }
