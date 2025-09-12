@@ -10,8 +10,11 @@
 #define I2C_SCL 9
 
 #define DHT20_ADDRESS 0x38
+#define MPL_ADDRESS 0x60
 
 static uint8_t cmdTriggerMeasurment[] = { 0xAC, 0x33, 0x00 };
+
+static uint8_t cmdMplSetCtrlReg[] = { 0x26, 0x80 };
 
 void readDHT20(float *humidity, float *temperature)
 {
@@ -47,15 +50,40 @@ int main()
     gpio_pull_up(I2C_SCL);
     // For more examples of I2C use see https://github.com/raspberrypi/pico-examples/tree/master/i2c
 
-    float humidity = 0;
-    float temperature = 0;
-    readDHT20(&humidity, &temperature);
+    //float humidity = 0;
+    //float temperature = 0;
+    //readDHT20(&humidity, &temperature);
+    uint8_t data;
+    uint8_t reg = 0x26;
+    i2c_write_blocking(I2C_PORT, MPL_ADDRESS, &reg, 1, true);
+    i2c_read_blocking(I2C_PORT, MPL_ADDRESS, &data, 1, false);
+    uint8_t cmd[] = { 0x26, 0x1 | (0x7 << 3) }; // This should enable the device to periodically take measurements
+    i2c_write_blocking(I2C_PORT, MPL_ADDRESS, cmd, 2, false);
+
+    sleep_ms(1000); // Wait for sensor to record data
+
+    reg = 0;
+    uint8_t sensorData[7];
+    i2c_write_blocking(I2C_PORT, MPL_ADDRESS, &reg, 1, true);
+    i2c_read_blocking(I2C_PORT, MPL_ADDRESS, sensorData, sizeof(sensorData), false);
     
+    uint32_t pressure = ((uint32_t)sensorData[3] & 0xF0) |
+                        ((uint32_t)sensorData[2] << 8) |
+                        ((uint32_t)sensorData[1] << 16);
+
     while (true) {
         printf("Data:\n");
-        printf("\tHumidity %f\n", humidity);
-        printf("\tTemperature %f\n", temperature);
+        //printf("\tHumidity %f\n", humidity);
+        //printf("\tTemperature %f\n", temperature);
+        printf("\tPressure: %08x | %i Pa\n", pressure, pressure);
+        printf("\tPressure: %.2f Pa\n", ((pressure >> 4) / 4.0f));
+        printf("\tPressure: %02x, %02x, %02x Pa\n", sensorData[1], sensorData[2], sensorData[3]);
         sleep_ms(1000);
-        readDHT20(&humidity, &temperature);
+        //readDHT20(&humidity, &temperature);
+        i2c_write_blocking(I2C_PORT, MPL_ADDRESS, &reg, 1, true);
+        i2c_read_blocking(I2C_PORT, MPL_ADDRESS, sensorData, sizeof(sensorData), false);
+        pressure = ((uint32_t)sensorData[3] & 0xF0) |
+                   ((uint32_t)sensorData[2] << 8) |
+                   ((uint32_t)sensorData[1] << 16);
     }
 }
