@@ -74,17 +74,31 @@ int main()
 
     sleep_ms(1000); // Wait for sensor to record data
 
+    float humidity, temperature, pressure;
+
     while (true) {
-        printf("Data:\n");
-        float pascals = readBarometer();
-        float temperature = 0.0f;
-        float humidity = 0.0f;
+        // printf("Data:\n");
+        // float pascals = readBarometer();
+        // float temperature = 0.0f;
+        // float humidity = 0.0f;
+        // readDHT20(&humidity, &temperature);
+        // printf("\tPressure: %.2f Pa\n", pascals);
+        // printf("\tPressure: %.2f mmHg\n", pascals * 0.0075);
+        // printf("\tPressure: %.2f inHg\n", pascals * 0.000295);
+        // printf("\tTemperature: %.2f C\n", temperature);
+        // printf("\tHumidity: %.2f RH\n", humidity);
         readDHT20(&humidity, &temperature);
-        printf("\tPressure: %.2f Pa\n", pascals);
-        printf("\tPressure: %.2f mmHg\n", pascals * 0.0075);
-        printf("\tPressure: %.2f inHg\n", pascals * 0.000295);
-        printf("\tTemperature: %.2f C\n", temperature);
-        printf("\tHumidity: %.2f RH\n", humidity);
-        sleep_ms(1000);
+        pressure = readBarometer();
+
+        int c = getchar_timeout_us(900000);
+
+        if (c != PICO_ERROR_TIMEOUT)
+        {
+            if (c == 'A')
+            {
+                printf("H %f\nT %f\nP %f\n", humidity, temperature, pressure);
+            }
+        }
+        sleep_ms(100);
     }
 }
